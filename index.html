@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="vi">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+		<title>Đất Không Vua</title>
+		<style>
+html, body, #canvas { margin: 0; padding: 0; border: 0; }
+body { color: #f3e6c8; background: #0d0a0d; overflow: hidden; touch-action: none; }
+#canvas { display: block; }
+#canvas:focus { outline: none; }
+#status { position: absolute; inset: 0; background: #0d0a0d; display: flex; justify-content: center; align-items: center; visibility: hidden; transition: opacity .5s; }
+/* Cây trúc: lớp tối nằm dưới, lớp sáng lộ dần theo --p (phần đã tải), vệt sáng chạy lặp suốt thân. */
+#bamboo { --p: 0%; position: relative; width: min(80vw, 1100px); aspect-ratio: 1296 / 351; display: none; }
+#bamboo img { position: absolute; inset: 0; width: 100%; height: 100%; }
+#bamboo .lit { -webkit-mask-image: linear-gradient(90deg, #000 calc(var(--p) - 5%), transparent calc(var(--p) + 1%)); mask-image: linear-gradient(90deg, #000 calc(var(--p) - 5%), transparent calc(var(--p) + 1%)); animation: tho 1.8s ease-in-out infinite alternate; }
+#bamboo .glint { opacity: .75; filter: brightness(1.5); -webkit-mask: linear-gradient(100deg, transparent 38%, #000 50%, transparent 62%) 150% 0 / 300% 100% no-repeat; mask: linear-gradient(100deg, transparent 38%, #000 50%, transparent 62%) 150% 0 / 300% 100% no-repeat; animation: chay 2.4s linear infinite; }
+@keyframes chay { from { -webkit-mask-position: 100% 0; mask-position: 100% 0; } to { -webkit-mask-position: 0% 0; mask-position: 0% 0; } }
+@keyframes tho { from { opacity: .82; } to { opacity: 1; } }
+#status-notice { display: none; background: #2a1512; border: 1px solid #d9b15a; font-family: 'Noto Sans', 'Droid Sans', Arial, sans-serif; line-height: 1.4; margin: 0 2rem; padding: 1rem 1.5rem; text-align: center; }
+</style>
+		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+
+
+	</head>
+	<body>
+		<canvas id="canvas">
+			Trình duyệt này chưa chạy được game.
+		</canvas>
+
+		<noscript>
+			Hãy bật JavaScript để chơi.
+		</noscript>
+
+		<div id="status">
+			<div id="bamboo" role="progressbar" aria-label="Đang tải" aria-valuemin="0" aria-valuemax="100">
+				<img src="bamboo_dark.webp" alt=""><img class="lit" src="bamboo_lit.webp" alt=""><img class="glint" src="bamboo_lit.webp" alt="">
+			</div>
+			<div id="status-notice"></div>
+		</div>
+
+		<script>
+// Nối các mảnh của index.pck thành một luồng, bộ nạp của Godot thấy như một tệp.
+(function () {
+	const PARTS = ["index.2b834736b8.0.part", "index.2b834736b8.1.part", "index.2b834736b8.2.part", "index.2b834736b8.3.part"];
+	const real = window.fetch.bind(window);
+	const part = (i, tries = 4) => real(PARTS[i]).then((r) => {
+		if (!r.ok) throw new Error('Failed loading ' + PARTS[i]);
+		return r.body.getReader();
+	}).catch((e) => {
+		if (tries <= 1) throw e;
+		return new Promise((ok) => setTimeout(ok, 1000)).then(() => part(i, tries - 1));
+	});
+	window.fetch = function (url, options) {
+		if (url !== 'index.pck') return real(url, options);
+		return part(0).then((first) => {
+			let reader = first, i = 0;
+			return new Response(new ReadableStream({
+				async pull(out) {
+					for (;;) {
+						const got = await reader.read();
+						if (!got.done) { out.enqueue(got.value); return; }
+						if (++i === PARTS.length) { out.close(); return; }
+						reader = await part(i);
+					}
+				},
+			}));
+		});
+	};
+}());
+</script>
+<script src="index.js"></script>
+		<script>
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":178367900,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_THREADS_ENABLED = false;
+const engine = new Engine(GODOT_CONFIG);
+
+(function () {
+	const statusOverlay = document.getElementById('status');
+	const bamboo = document.getElementById('bamboo');
+	const statusNotice = document.getElementById('status-notice');
+
+	// Phần đã tải nhích êm tới số thật, không nhảy cục.
+	let initializing = true;
+	let goal = 0;
+	let shown = 0;
+	(function step() {
+		if (!initializing) return;
+		shown += (goal - shown) * 0.08;
+		bamboo.style.setProperty('--p', (shown * 106).toFixed(2) + '%');
+		bamboo.setAttribute('aria-valuenow', Math.round(goal * 100));
+		requestAnimationFrame(step);
+	}());
+
+	let statusMode = '';
+
+	function setStatusMode(mode) {
+		if (statusMode === mode || !initializing) {
+			return;
+		}
+		if (mode === 'hidden') {
+			statusOverlay.style.opacity = '0'; statusOverlay.style.pointerEvents = 'none';
+			setTimeout(() => statusOverlay.remove(), 500);
+			initializing = false;
+			return;
+		}
+		statusOverlay.style.visibility = 'visible';
+		bamboo.style.display = mode === 'progress' ? 'block' : 'none';
+		statusNotice.style.display = mode === 'notice' ? 'block' : 'none';
+		statusMode = mode;
+	}
+
+	function setStatusNotice(text) {
+		while (statusNotice.lastChild) {
+			statusNotice.removeChild(statusNotice.lastChild);
+		}
+		const lines = text.split('\n');
+		lines.forEach((line) => {
+			statusNotice.appendChild(document.createTextNode(line));
+			statusNotice.appendChild(document.createElement('br'));
+		});
+	}
+
+	function displayFailureNotice(err) {
+		console.error(err);
+		if (err instanceof Error) {
+			setStatusNotice(err.message);
+		} else if (typeof err === 'string') {
+			setStatusNotice(err);
+		} else {
+			setStatusNotice('Có lỗi khi mở game. Hãy tải lại trang.');
+		}
+		setStatusMode('notice');
+		initializing = false;
+	}
+
+	const missing = Engine.getMissingFeatures({
+		threads: GODOT_THREADS_ENABLED,
+	});
+
+	if (missing.length !== 0) {
+		if (GODOT_CONFIG['serviceWorker'] && GODOT_CONFIG['ensureCrossOriginIsolationHeaders'] && 'serviceWorker' in navigator) {
+			let serviceWorkerRegistrationPromise;
+			try {
+				serviceWorkerRegistrationPromise = navigator.serviceWorker.getRegistration();
+			} catch (err) {
+				serviceWorkerRegistrationPromise = Promise.reject(new Error('Service worker registration failed.'));
+			}
+			// There's a chance that installing the service worker would fix the issue
+			Promise.race([
+				serviceWorkerRegistrationPromise.then((registration) => {
+					if (registration != null) {
+						return Promise.reject(new Error('Service worker already exists.'));
+					}
+					return registration;
+				}).then(() => engine.installServiceWorker()),
+				// For some reason, `getRegistration()` can stall
+				new Promise((resolve) => {
+					setTimeout(() => resolve(), 2000);
+				}),
+			]).then(() => {
+				// Reload if there was no error.
+				window.location.reload();
+			}).catch((err) => {
+				console.error('Error while registering service worker:', err);
+			});
+		} else {
+			// Display the message as usual
+			const missingMsg = 'Trình duyệt này chưa chạy được game. Còn thiếu:\n';
+			displayFailureNotice(missingMsg + missing.join('\n'));
+		}
+	} else {
+		setStatusMode('progress');
+		engine.startGame({
+			'onProgress': function (current, total) {
+				if (current > 0 && total > 0) goal = Math.min(1, current / total);
+			},
+		}).then(() => {
+			setStatusMode('hidden');
+		}, displayFailureNotice);
+	}
+}());
+		</script>
+	</body>
+</html>
+
+
