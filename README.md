@@ -18,7 +18,7 @@ To install on Android, download the `.apk` file from the release page and open i
 
 Game chiến thuật theo lượt, một người chơi, lấy bối cảnh loạn 12 sứ quân thế kỷ 10. Ít quân, nhiều mưu: bày trận trước, đánh sau. Không có tỉ lệ trượt, mọi kết quả đều thấy trước khi ra đòn. Thủy triều, đồng lầy, lửa và đêm định hình từng trận, và đồng đội hôm qua có thể là kẻ địch hôm nay.
 
-- 24 màn chính và 3 màn dã sử
+- 24 màn chính và 3 màn ngoại truyện
 - Tiếng Việt và tiếng Anh
 - Chơi bằng cảm ứng hoặc chuột, màn hình ngang
 
