@@ -4,11 +4,21 @@
 
 A single-player, turn-based tactics game on a grid, set in tenth-century Vietnam during the Anarchy of the 12 Warlords. Few soldiers, many tricks: lay your ambushes first, fight second. There are no hit chances, so every result can be seen before you commit. Tides, mud, fire and night shape each battle, and yesterday's friend may be today's enemy.
 
+**Pick a move, read the forecast, then strike.**
+
 ![Choosing a move, reading the forecast, then a special attack](media/stone.gif)
 
-| The tide goes out and the stakes tear the hulls | Fire arrows on a sleeping camp | A javelin across the road |
-|---|---|---|
-| ![Ships run aground on the stakes of Bạch Đằng](media/tide.gif) | ![Thatched houses catch fire](media/fire.gif) | ![Cao Sơn throws a javelin](media/javelin.gif) |
+**The tide goes out, and the hidden stakes tear the hulls.**
+
+![Ships run aground on the stakes of Bạch Đằng](media/tide.gif)
+
+**Fire arrows on a sleeping camp.**
+
+![Thatched houses catch fire](media/fire.gif)
+
+**A javelin across the road.**
+
+![Cao Sơn throws a javelin](media/javelin.gif)
 
 - 24 story maps and 3 side stories
 - Vietnamese and English
